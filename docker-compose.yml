@@ -1,3 +1,7 @@
+# Docker Compose configuration for HouseRenting (NestJS backend + Next.js frontend):
+# - Builds and runs rentahouse-backend (:3001) and rentahouse-frontend (:3000).
+# - Passes DATABASE_URL dynamically via ${DATABASE_URL} and maps host.docker.internal to the host gateway.
+
 services:
   backend:
     build:
@@ -12,7 +16,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3001
-      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/nexthouserent_pg
+      - DATABASE_URL=${DATABASE_URL}
       - CLIENT_URL=http://localhost:3000
       - FRONTEND_URL=http://localhost:3000
     extra_hosts:
