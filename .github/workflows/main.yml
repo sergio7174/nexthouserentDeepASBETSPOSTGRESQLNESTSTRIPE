@@ -63,8 +63,8 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexthouserent_pg
         run: |
           npm ci
-          npm install --no-save drizzle-kit
-          npx drizzle-kit push --force
+          npm install --no-save --legacy-peer-deps drizzle-kit
+          ./node_modules/.bin/drizzle-kit push --force
 
       - name: Start Backend
         run: docker compose up -d --wait backend
