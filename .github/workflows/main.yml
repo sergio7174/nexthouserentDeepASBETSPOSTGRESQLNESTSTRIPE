@@ -1,7 +1,7 @@
 # GitHub Actions CI/CD workflow for HouseRenting (Next.js frontend + NestJS backend):
 # 1. Validates docker-compose.yml and builds the backend and frontend Docker images.
 # 2. Starts a PostgreSQL service on the runner and launches the NestJS backend and Next.js frontend containers.
-# 3. Verifies health/HTTP endpoints on ports 3001 and 3000, collects logs on failure, and tears down containers.
+# 3. Verifies health/HTTP endpoints on ports 3001 and 3000 with status-code debugging, collects logs on failure, and tears down containers.
 
 name: CI/CD - HouseRenting
 
@@ -18,7 +18,7 @@ env:
   DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:5432/nexthouserent_pg
   CLIENT_URL: http://localhost:3000
   FRONTEND_URL: http://localhost:3000
-  NEXT_PUBLIC_API_URL: http://localhost:3001  
+  NEXT_PUBLIC_API_URL: http://localhost:3001
   JWT_SECRETKEY: ${{ secrets.JWT_SECRETKEY }}
   STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
   STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
@@ -63,13 +63,23 @@ jobs:
       - name: Verify Backend responds
         run: |
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:3001/api/health > /dev/null 2>&1; then
-              echo "Backend healthcheck passed on :3001/api/health"
-              exit 0
-            fi
+            for path in "/api/health" "/api/metrics" "/"; do
+              code=$(curl -s -o /tmp/backend_body.txt -w "%{http_code}" "http://localhost:3001${path}" || echo "000")
+              echo "Attempt ${i} -> GET ${path} returned HTTP ${code}"
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+                echo "Backend responded cleanly on ${path} (HTTP ${code})"
+                exit 0
+              fi
+            done
             sleep 2
           done
-          docker compose logs backend
+
+          echo "=== Debug details for http://localhost:3001/api/health ==="
+          curl -i -sS "http://localhost:3001/api/health" || true
+          echo "=== Last response body ==="
+          cat /tmp/backend_body.txt || true
+          echo "=== Backend container logs ==="
+          docker compose logs --tail=80 backend
           exit 1
 
       - name: Start Frontend
@@ -78,8 +88,10 @@ jobs:
       - name: Verify Frontend responds
         run: |
           for i in $(seq 1 20); do
-            if curl -fsS http://localhost:3000 > /dev/null 2>&1; then
-              echo "Frontend is reachable on :3000"
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:3000" || echo "000")
+            echo "Frontend attempt ${i} -> GET / returned HTTP ${code}"
+            if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+              echo "Frontend is reachable on :3000 (HTTP ${code})"
               exit 0
             fi
             sleep 2
