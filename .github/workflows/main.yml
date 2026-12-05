@@ -18,7 +18,12 @@ env:
   DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:5432/nexthouserent_pg
   CLIENT_URL: http://localhost:3000
   FRONTEND_URL: http://localhost:3000
-  NEXT_PUBLIC_API_URL: http://localhost:3001
+  NEXT_PUBLIC_API_URL: http://localhost:3001  
+  JWT_SECRETKEY: ${{ secrets.JWT_SECRETKEY }}
+  STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+  STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 
 jobs:
   build-and-test:
