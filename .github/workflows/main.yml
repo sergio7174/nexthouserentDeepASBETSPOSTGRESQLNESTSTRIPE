@@ -1,6 +1,6 @@
 # GitHub Actions CI/CD workflow for HouseRenting (Next.js frontend + NestJS backend):
 # 1. Validates docker-compose.yml and builds the backend and frontend Docker images.
-# 2. Starts PostgreSQL, installs drizzle-kit, pushes the Drizzle schema, and launches backend and frontend containers.
+# 2. Starts PostgreSQL, installs drizzle-kit in /tmp/drizzle, pushes the Drizzle schema, and launches backend and frontend containers.
 # 3. Verifies HTTP endpoints on ports 3001 and 3000 with status-code debugging and cleans up.
 
 name: CI/CD - HouseRenting
@@ -61,10 +61,12 @@ jobs:
         working-directory: ./backend-nest
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexthouserent_pg
+          NODE_PATH: /tmp/drizzle/node_modules
         run: |
           npm ci
-          npm install --no-save --legacy-peer-deps drizzle-kit
-          ./node_modules/.bin/drizzle-kit push --force
+          mkdir -p /tmp/drizzle
+          npm install --prefix /tmp/drizzle --no-save drizzle-kit
+          /tmp/drizzle/node_modules/.bin/drizzle-kit push --force
 
       - name: Start Backend
         run: docker compose up -d --wait backend
